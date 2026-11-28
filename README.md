@@ -116,6 +116,16 @@ fixture: no tenant needed.
 See [docs/ROADMAP.md](docs/ROADMAP.md). Contributions and real-world lessons are welcome: open
 an issue or PR.
 
+## Need help?
+
+I offer paid help with Flow Companion and Boomi Flow:
+
+- **Setup** on your tenant, connected to your Boomi runtime and systems
+- **Custom Flow apps** built with it, from a spec to a tested snapshot
+- **Team training** on using AI agents safely with Boomi Flow and Integration
+
+Contact me on [LinkedIn](https://www.linkedin.com/in/mykola-matsyakh-480343131/).
+
 ## Feedback
 
 Using Boomi Flow? Open an issue with what you'd like an agent to do in your flows, or what broke.
