@@ -1,0 +1,2 @@
+{"actions":[{"developerName":"GetExpenses","uriPart":"actions/GetExpenses","serviceInputs":[],"serviceOutputs":[{"developerName":"expenses","contentType":"ContentList","typeElementDeveloperName":"GetExpenses RESPONSE - Object_1"}]}],
+ "typeElements":[{"developerName":"GetExpenses RESPONSE - Object_1","properties":[{"id":"p-id","developerName":"id","contentType":"ContentString"},{"id":"p-amount","developerName":"amount","contentType":"ContentNumber"}]}]}

@@ -8,7 +8,7 @@ fills that gap in the same format, so it installs and behaves the same way.
 
 > Community project. Not affiliated with or endorsed by Boomi.
 
-## What it does (v0.2)
+## What it does (v0.3)
 
 - **Explain any flow.** Pull a flow and get a Mermaid map, a step table, page contents, and
   warnings for dead ends, dangling outcomes and unreachable elements.
@@ -17,6 +17,10 @@ fills that gap in the same format, so it installs and behaves the same way.
 - **Build.** Create flows, values, macros, pages (from a short JSON spec) and map elements.
 - **Link.** Add or remove outcomes, put a page on a step, bind components to values. Created
   elements get their server id written back, so the next link can use it.
+- **Connect systems.** Install a connector such as a Boomi Integration Flow Service in one command:
+  it shows the discovered actions and types first, then installs them. Tested end to end: Salesforce
+  Accounts listed in a Flow table and reviews written back through Boomi.
+- **Decisions.** "Is empty" rules and operators that clear values, the usual guard-and-reset pattern.
 - **Players.** List, pull and update players, or copy one under a new name with your own CSS
   overrides. Generate run links to test a snapshot in a player before anyone activates it.
 - **Version.** Snapshot the draft, list or diff versions, and export full packages as restore points.

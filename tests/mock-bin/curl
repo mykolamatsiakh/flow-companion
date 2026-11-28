@@ -15,21 +15,34 @@ echo "$method $path" >> "$LOG"
 FLOW=f0000000-0000-0000-0000-000000000001
 code=200
 newid() { python3 -c 'import uuid;print(uuid.uuid4())'; }
-store_post() { # kind: create (assign id) or update, echo stored element
+store_post() { # kind: create (assign id) or update, echo stored element. Mimics Flow: audit fields, new nested ids.
   local kind="$1" id; id="$(jq -r '.id // empty' "$data")"; [[ -n "$id" ]] || id="$(newid)"
-  jq --arg id "$id" '.id = $id' "$data" > "$ST/$kind-$id.json"; cat "$ST/$kind-$id.json" > "$out"; }
+  jq --arg id "$id" '.id = $id | .dateCreated = "2026-11-28T00:00:00Z" | .whoCreated = {id:"u1"} | .updateByName = false
+     | if .pageContainers then .pageContainers |= map(.id = ("srv-" + .developerName)) else . end' "$data" > "$ST/$kind-$id.json"
+  cat "$ST/$kind-$id.json" > "$out"; }
 store_get() { local kind="$1" id="$2"
   if [[ -f "$ST/$kind-$id.json" ]]; then cat "$ST/$kind-$id.json" > "$out"
   elif [[ -f "$FX/$kind/$id.json" ]]; then cat "$FX/$kind/$id.json" > "$out"
   else echo '{"error":"not found"}' > "$out"; code=404; fi; }
 case "$method $path" in
   "GET /api/draw/1/flow") echo "[{\"id\":{\"id\":\"$FLOW\"},\"developerName\":\"Expense Approval\",\"dateModified\":\"2026-11-01\"}]" > "$out";;
-  "POST /api/draw/1/flow") echo "{\"id\":{\"id\":\"$(newid)\"},\"developerName\":$(jq '.developerName' "$data")}" > "$out";;
+  "POST /api/draw/1/flow") jq -e '.authorization.globalAuthenticationType' "$data" >/dev/null || { echo '"FlowRequest.authorization property cannot be null."' > "$out"; printf 400; exit 0; }; echo "{\"id\":{\"id\":\"$(newid)\"},\"developerName\":$(jq '.developerName' "$data")}" > "$out";;
   "GET /api/draw/1/flow/$FLOW") jq '. + {editingToken:"tok123"}' "$FX/flow.json" > "$out";;
   "GET /api/draw/1/flow/$FLOW/tok123/element/map") jq -s '.' "$FX"/map/*.json > "$out";;
   "GET /api/draw/1/flow/$FLOW/tok123/element/map/"*) store_get map "${path##*/}";;
   "POST /api/draw/1/flow/$FLOW/tok123/element/map") store_post map;;
   "GET /api/draw/1/flow/$FLOW/tok123/element/navigation") echo '[]' > "$out";;
+  "GET /api/draw/1/element/value") (echo '[{"id":"true-id","developerName":"$True","contentType":"ContentBoolean"}]'; cat "$ST"/value-*.json 2>/dev/null) | jq -s 'flatten' > "$out";;
+  "GET /api/draw/1/element/type") (cat "$ST"/type-*.json 2>/dev/null) | jq -s '.' > "$out";;
+  "GET /api/draw/1/element/service") (cat "$ST"/service-*.json 2>/dev/null) | jq -s '.' > "$out";;
+  "POST /api/draw/1/element/service/typesAndActions")
+     [[ "$(jq -r '.httpAuthenticationPassword // empty' "$data")" == "svc-token" ]] || { echo '{"error":"auth"}' > "$out"; code=400; }
+     [[ $code == 200 ]] && cat "$FX/service-discovery.json" > "$out";;
+  "POST /api/draw/1/element/service") store_post service;;
+  "POST /api/draw/1/element/service/install") sid="$(jq -r .id "$data")"
+     jq --arg s "$sid" '.typeElements[0] + {id:"type-1", serviceElementId:$s}' "$FX/service-discovery.json" > "$ST/type-type-1.json"
+     jq --slurpfile d "$FX/service-discovery.json" '.actions = $d[0].actions' "$ST/service-$sid.json" > "$ST/t" && mv "$ST/t" "$ST/service-$sid.json"
+     cat "$ST/service-$sid.json" > "$out";;
   "GET /api/draw/1/element/"*/*) k="${path#/api/draw/1/element/}"; store_get "${k%%/*}" "${path##*/}";;
   "POST /api/draw/1/element/page"|"POST /api/draw/1/element/value"|"POST /api/draw/1/element/macro") store_post "${path##*/}";;
   "POST /api/draw/1/flow/snap/$FLOW") echo "{\"id\":{\"id\":\"$FLOW\",\"versionId\":\"v2\"}}" > "$out";;

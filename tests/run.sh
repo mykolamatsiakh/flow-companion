@@ -51,7 +51,7 @@ check "no POST was made" "! grep -q '^POST .*/element/map' calls.log"
 jq '.developerName = "Auto approve (under 1000)"' "$F" > tmp && mv tmp "$F"
 out="$(bash "$S/flow-element-push.sh" map "$F" --flow f0000000-0000-0000-0000-000000000001 --yes)"
 check "change shown in diff" "grep -q 'Auto approve (under 1000)' <<<\"\$out\""
-check "push read back identical" "grep -q 'read back identical' <<<\"\$out\""
+check "push read back matches" "grep -q 'read back matches' <<<\"\$out\""
 check "backup written" "ls active-development/.backups/*/map-m-auto.json >/dev/null 2>&1"
 jq '.developerName = "Begin"' "$D/map/m-start.json" > tmp && mv tmp "$D/map/m-start.json"
 posts_before="$(grep -c '^POST .*/element/map' calls.log || true)"
@@ -79,7 +79,7 @@ cat > spec.json <<EOF
 EOF
 $B page --name "Review Expense" --spec spec.json >/dev/null
 PF=active-development/new/page-review-expense.json
-check "page has 2 containers, 2 components" "jq -e '(.pageContainers|length)==2 and (.pageComponents|length)==2' $PF >/dev/null"
+check "page: 2 sections under one root, 2 components" "jq -e '(.pageContainers|length)==1 and (.pageContainers[0].pageContainers|length)==2 and (.pageComponents|length)==2' $PF >/dev/null"
 check "component bound to the value" "jq -e --arg v '$VID' '.pageComponents[0].valueElementValueBindingReferenceId.id == \$v' $PF >/dev/null"
 bash "$S/flow-element-push.sh" page $PF --yes >/dev/null
 PID="$(jq -r .id $PF)"
@@ -96,7 +96,7 @@ $B outcome --file $SUB --to "$MID" --label "Review" --save partial >/dev/null
 check "outcome added with PARTIAL_SAVE" "jq -e --arg m '$MID' 'any(.outcomes[]; .nextMapElementId==\$m and .pageActionBindingType==\"PARTIAL_SAVE\")' $SUB >/dev/null"
 check "duplicate outcome label refused" "! $B outcome --file $SUB --to '$MID' --label Review 2>/dev/null"
 out="$(bash "$S/flow-element-push.sh" map $SUB --flow $FID --yes)"
-check "linked element pushed" "grep -q 'read back identical' <<<\"\$out\""
+check "linked element pushed" "grep -q 'read back matches' <<<\"\$out\""
 $B unlink --file $SUB --outcome Review >/dev/null
 check "unlink removes the outcome" "! jq -e 'any(.outcomes[]; .label==\"Review\")' $SUB >/dev/null"
 echo 'return "ok";' > m.js; $B macro --name "Format Amount" --code-file m.js >/dev/null
@@ -119,9 +119,52 @@ check "copy onto existing player refused" "! bash '$S/flow-player.sh' copy defau
 check "unchanged player not pushed" "bash '$S/flow-player.sh' push TeamPlayer active-development/players/TeamPlayer.html --yes | grep -q 'Nothing to push'"
 check "declined player overwrite cancels" "! (sed 's/Flow/App/' active-development/players/TeamPlayer.html > p2.html; bash '$S/flow-player.sh' push TeamPlayer p2.html <<<'n' >/dev/null 2>&1)"
 link="$(bash "$S/flow-run-link.sh" $FID --player TeamPlayer --latest)"
-check "run link uses latest snapshot" "grep -q 'flow-version-id=v2' <<<\"\$link\" && grep -q '/t1/play/TeamPlayer?flow-id=' <<<\"\$link\""
+check "run link uses latest snapshot" "grep -q 'flow-version-id=v2' <<<\"\$link\" && grep -q '/t1/play/theme/TeamPlayer?flow-id=' <<<\"\$link\""
 bash "$S/flow-export.sh" $FID >/dev/null
 check "package exported" "ls active-development/packages/expense-approval-latest-*.json >/dev/null 2>&1"
+
+echo "10. Lessons from the first live tenant (v0.3)"
+check "flow create sends run authorization" "bash '$S/flow-create.sh' 'Audit Trail' --yes | grep -q 'run access is PUBLIC'"
+out="$(bash "$S/flow-element-push.sh" page $PF --yes 2>&1 || true)"
+check "read-back ignores audit fields and new nested ids" "grep -q 'Nothing to push\|read back matches' <<<\"\$out\""
+printf 'FLOW_SERVICE_USER=svc-user\nFLOW_SERVICE_TOKEN=wrong\n' >> .env
+check "connector install stops on bad service credentials" "! bash '$S/flow-service-install.sh' 'Expenses' https://runtime.example.test/fs/expenses --yes >/dev/null 2>&1"
+sed -i 's/^FLOW_SERVICE_TOKEN=wrong$/FLOW_SERVICE_TOKEN=svc-token/' .env
+out="$(bash "$S/flow-service-install.sh" 'Expenses' https://runtime.example.test/fs/expenses --yes 2>&1)"
+check "connector discovery lists the action" "grep -q 'GetExpenses' <<<\"\$out\""
+check "connector installed with its type" "grep -q 'type GetExpenses RESPONSE - Object_1: type-1' <<<\"\$out\""
+check "connector token never printed" "! grep -q svc-token <<<\"\$out\""
+check "duplicate connector name refused" "! bash '$S/flow-service-install.sh' 'Expenses' https://runtime.example.test/fs/expenses --yes >/dev/null 2>&1"
+check "values list finds \$True" "bash '$S/flow-values.sh' true | grep -q \$'^true-id\t\\\$True'"
+printf 'FLOW_PLAYER_HOST=https://us.flow.example.test\nFLOW_ENVIRONMENT_ID=env-1\n' >> .env
+link="$(bash "$S/flow-run-link.sh" $FID --player TeamPlayer --version v9 2>/dev/null)"
+check "run link uses regional host, theme path and environment" "[[ '$link' == 'https://us.flow.example.test/t1/play/theme/TeamPlayer?flow-id=$FID&flow-version-id=v9&environment-id=env-1' ]]"
+check "legacy player path still available" "bash '$S/flow-run-link.sh' $FID --legacy-player 2>/dev/null | grep -q '/t1/play/default?flow-id='"
+$B map --name "Has expense?" --kind decision >/dev/null; DF=active-development/new/map-has-expense.json
+$B outcome --file $DF --to "$MID" --label "Selected" >/dev/null
+$B outcome --file $DF --to m-submit --label "Nothing picked" --if-empty "$VID:p-id" --true-id true-id >/dev/null
+check "IS_EMPTY rule built against \$True" "jq -e '.outcomes[0].comparison.rules[0] | .criteriaType==\"IS_EMPTY\" and .rightValueElementToReferenceId.id==\"true-id\" and .leftValueElementToReferenceId.typeElementPropertyId==\"p-id\"' $DF >/dev/null"
+check "rule outcome sorted before the default" "jq -e '.outcomes[0].label==\"Nothing picked\" and .outcomes[1].comparison==null and .outcomes[1].order==1' $DF >/dev/null"
+check "--if-empty without --true-id refused" "! $B outcome --file $DF --to m-submit --label X --if-empty '$VID' 2>/dev/null"
+$B map --name "Reset form" --kind operator >/dev/null; OF=active-development/new/map-reset-form.json
+$B clear --file $OF --value-id "$VID" --value-id v-two >/dev/null
+check "clear builds EMPTY operations" "jq -e '[.operations[] | .valueElementToApplyId.command] == [\"EMPTY\",\"EMPTY\"]' $OF >/dev/null"
+check "clear only on operators" "! $B clear --file $DF --value-id x 2>/dev/null"
+check "fixed value needs a default" "! $B value --name 'Fixed Status' --type string --fixed 2>/dev/null"
+$B value --name 'Status Approved' --type string --default Approved --fixed >/dev/null
+check "fixed value built" "jq -e '.isFixed and .defaultContentValue==\"Approved\"' active-development/new/value-status-approved.json >/dev/null"
+cat > spec3.json <<EOF
+{"containers":[{"name":"List","components":[{"name":"Intro","type":"presentation","content":"<p>Hi</p>"},
+ {"name":"Expenses","type":"table","data_value_id":"$VID","value_id":"$VID","columns":[{"property_id":"p-amount","label":"Amount"}]}]},
+ {"name":"Detail","components":[{"name":"Amount","type":"number","value_id":"$VID","property_id":"p-amount","editable":false}]}]}
+EOF
+$B page --name "Expense List" --spec spec3.json >/dev/null; P3=active-development/new/page-expense-list.json
+check "several sections wrapped in one root" "jq -e '(.pageContainers|length)==1 and ([.pageContainers[0].pageContainers[].developerName]==[\"List\",\"Detail\"])' $P3 >/dev/null"
+check "table gets its data source and columns" "jq -e '.pageComponents[] | select(.componentType==\"TABLE\") | .valueElementDataBindingReferenceId.id==\"$VID\" and .columns[0].label==\"Amount\"' $P3 >/dev/null"
+check "field bound to a property" "jq -e '.pageComponents[] | select(.developerName==\"Amount\") | .valueElementValueBindingReferenceId.typeElementPropertyId==\"p-amount\" and .isEditable==false' $P3 >/dev/null"
+check "presentation has no visible label" "jq -e '.pageComponents[] | select(.componentType==\"PRESENTATION\") | .label==\"\"' $P3 >/dev/null"
+echo '{"containers":[{"name":"M","components":[{"name":"T","type":"table"}]}]}' > spec4.json
+check "table without a data source refused" "! $B page --name 'Broken Table' --spec spec4.json 2>/dev/null"
 
 echo; echo "$pass passed, $fail failed"
 (( fail == 0 ))

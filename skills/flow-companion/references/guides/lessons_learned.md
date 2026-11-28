@@ -37,6 +37,27 @@ time to discover. Check these before you blame your own JSON.
   `state.setArray` and `setContentValue` work for writing back.
 - Pages and values are shared across the tenant. Renaming one renames it everywhere.
 
+## Learned on a live tenant (v0.3)
+
+- **A page renders only its first root container.** Put every section inside one root container
+  (the builder does this for you). Symptom: a whole section silently missing in the player.
+- **Message action inputs must reference a value.** Literal text (`contentValue`) is dropped without
+  an error. Create a fixed value (`flow-build.py value --fixed --default "Verified"`) and point to it.
+- **Creating a flow needs `authorization`.** The API rejects a flow without it. PUBLIC means anyone
+  with the run link can open it: restrict it in Flow before using real data.
+- **Run links must use the tenant's host and the theme path**, e.g.
+  `https://us.flow-prod.boomi.com/<tenant>/play/theme/default?...`, plus `environment-id` when the
+  tenant uses environments. The generic host answers "Something went wrong" (HTTP 400).
+- **Connectors are installed in two calls:** save the service, then `.../element/service/install`, which
+  creates its types and actions. Saving a connector's type yourself is refused.
+- **Flow assigns its own ids** to page containers and components, and adds audit fields on save.
+  Compare what you sent, not the whole element.
+- **"Selected row" survives a reload.** After saving, empty the selection value (an operator with
+  EMPTY operations) or the next "Review selected" reopens the previous record. Guard with a
+  decision that checks the selection IS_EMPTY.
+- **Pages built in quick succession can show stale data in an open player.** Reload the run link
+  after each snapshot.
+
 ## Working through the API
 
 - **GET → edit → POST → read back.** Always post the full element you got back, changed in one

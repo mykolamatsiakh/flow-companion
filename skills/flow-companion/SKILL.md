@@ -48,9 +48,12 @@ themselves, and optionally `FLOW_NAME_DENYLIST` (words never allowed in element 
 | Version the draft | `flow-snapshot.sh <flow-id> "<comment>"` | **new version** (not active) |
 | List / diff versions | `flow-versions.sh <flow-id> [--diff <before> <after>]` | no |
 | Export a restore point | `flow-export.sh <flow-id> [<version>]` → `active-development/packages/` | no |
-| New empty flow | `flow-create.sh "<name>" ["<summary>"]` | **new flow** |
+| New empty flow | `flow-create.sh "<name>" ["<summary>"]` (run access PUBLIC: restrict before real data) | **new flow** |
+| Install a connector | `flow-service-install.sh "<name>" <service-url>` (e.g. a Boomi Flow Service) | **new connector + types** |
+| Find values (incl. `$True`) | `flow-values.sh [filter]` | no |
 | Build an element | `python3 flow-build.py value\|macro\|page\|map ...` → `active-development/new/` | no (local) |
 | Link elements | `python3 flow-build.py outcome\|bind-page\|bind-value\|unlink --file <json> ...` | no (local) |
+| Decision rule / clear values | `flow-build.py outcome ... --if-empty <value>[:<prop>] --true-id <id>`, `flow-build.py clear --file <operator> --value-id <id>` | no (local) |
 | Players | `flow-player.sh list\|pull <name>\|push <name> <file>\|copy <src> <new> [--css f]` | push/copy: **yes** |
 | Run link | `flow-run-link.sh <flow-id> [--player <name>] [--latest\|--version <id>]` | no |
 
@@ -70,6 +73,12 @@ When the user is happy: `flow-snapshot.sh` and give them the version id to test 
 page (bound to the values) → map element showing the page → outcomes in and out. Push each one;
 the push writes the new id back into the local file, so use it in the next step. Then pull,
 explain, check Warnings, snapshot, and give the user a run link to test.
+
+**Connect an outside system (e.g. Salesforce via Boomi).** Integration first: build and deploy a
+Boomi Flow Service (Boomi Companion does this). Then `flow-service-install.sh` with
+`https://<runtime-host>/fs/<basePath>`; it shows the discovered actions and types before saving.
+Use the installed type id for list/object values. Message steps call the actions; their inputs
+must reference values (use `--fixed` values for constant text).
 
 **Customise the look.** Copy a player (`flow-player.sh copy default "<Team> Player" --css
 overrides.css`), never edit the default. Test with `flow-run-link.sh --player`.

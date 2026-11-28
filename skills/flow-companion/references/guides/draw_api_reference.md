@@ -52,6 +52,16 @@ These change what users see, so they stay manual until the safety story is desig
 - Revert draft to a version: `POST /api/draw/1/flow/revert/{flow}/{version}`
 - Deletes of any kind.
 
+## Verified on a live tenant (v0.3)
+
+| Purpose | Call |
+|---|---|
+| Discover a connector (no save) | `POST /api/draw/1/element/service/typesAndActions` (service element as body) |
+| Save a connector | `POST /api/draw/1/element/service` |
+| Install it (types + actions) | `POST /api/draw/1/element/service/install` (saved element, credentials included) |
+| Values incl. system ones (`$True`) | `GET /api/draw/1/element/value` |
+| Run a snapshot | `{tenant host}/{tenant}/play/theme/{player}?flow-id=…&flow-version-id=…&environment-id=…` |
+
 ## Verify on first live run
 
 The offline tests cover the scripts' logic, not Flow's exact payloads. On a sandbox tenant,
