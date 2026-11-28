@@ -33,7 +33,7 @@ _write_headers() {
   {
     printf 'x-boomi-flow-api-key: %s\n' "$FLOW_API_KEY"
     printf 'ManyWhoTenant: %s\n' "$FLOW_TENANT_ID"
-    printf 'User-Agent: flow-companion/0.2\n'
+    printf 'User-Agent: flow-companion/0.3\n'
   } > "$_HDR_FILE"
   (( had_x )) && set -x
   return 0

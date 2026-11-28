@@ -1,6 +1,14 @@
 # Flow Companion
 
+[![Version](https://img.shields.io/badge/version-0.3.0-blue)](CHANGELOG.md)
+[![License: BSD-2-Clause](https://img.shields.io/badge/license-BSD--2--Clause-green)](LICENSE)
+[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-Boomi%20Flow-6f42c1)](skills/flow-companion/SKILL.md)
+[![Tests](https://img.shields.io/badge/offline%20tests-84%20passing-brightgreen)](tests/run.sh)
+
 **An open-source Agent Skill that teaches AI agents to work with Boomi Flow.**
+
+Ask your agent to explain a flow, add a step, connect Salesforce through Boomi, or test a snapshot.
+It works through the Flow APIs with a backup, a diff and your confirmation before every change.
 
 [Boomi Companion](https://github.com/OfficialBoomi/boomi-companion) gives agents deep knowledge of
 Boomi Integration, EDI, Event Streams and Data Hub, but it doesn't cover Flow yet. Flow Companion
@@ -8,7 +16,7 @@ fills that gap in the same format, so it installs and behaves the same way.
 
 > Community project. Not affiliated with or endorsed by Boomi.
 
-## What it does (v0.2)
+## What it does (v0.3)
 
 - **Explain any flow.** Pull a flow and get a Mermaid map, a step table, page contents, and
   warnings for dead ends, dangling outcomes and unreachable elements.
@@ -17,6 +25,10 @@ fills that gap in the same format, so it installs and behaves the same way.
 - **Build.** Create flows, values, macros, pages (from a short JSON spec) and map elements.
 - **Link.** Add or remove outcomes, put a page on a step, bind components to values. Created
   elements get their server id written back, so the next link can use it.
+- **Connect systems.** Install a connector such as a Boomi Integration Flow Service in one command:
+  it shows the discovered actions and types first, then installs them. Tested end to end: Salesforce
+  Accounts listed in a Flow table and reviews written back through Boomi.
+- **Decisions.** "Is empty" rules and operators that clear values, the usual guard-and-reset pattern.
 - **Players.** List, pull and update players, or copy one under a new name with your own CSS
   overrides. Generate run links to test a snapshot in a player before anyone activates it.
 - **Version.** Snapshot the draft, list or diff versions, and export full packages as restore points.
@@ -24,6 +36,13 @@ fills that gap in the same format, so it installs and behaves the same way.
   semantics, page rules, macros.
 
 Activation, release and deletes are deliberately **not** automated. Those stay with a human.
+
+## Proven on a real tenant
+
+v0.3 was built and tested end to end on a live Flow tenant with a **Migration Review** app:
+the agent installed a Boomi Flow Service, built the pages, table, decisions and save steps,
+and the app lists Salesforce Accounts and writes "Verified" / "Needs fix" reviews back through
+Boomi. Every problem it hit is now in [lessons learned](skills/flow-companion/references/guides/lessons_learned.md).
 
 ## Example
 
@@ -96,6 +115,11 @@ fixture: no tenant needed.
 
 See [docs/ROADMAP.md](docs/ROADMAP.md). Contributions and real-world lessons are welcome: open
 an issue or PR.
+
+## Feedback
+
+Using Boomi Flow? Open an issue with what you'd like an agent to do in your flows, or what broke.
+A ⭐ helps other Flow developers find it.
 
 ## License
 

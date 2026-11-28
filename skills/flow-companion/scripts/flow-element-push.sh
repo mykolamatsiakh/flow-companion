@@ -37,15 +37,21 @@ fi
 resp="$(flow_api POST "$(element_path "$kind" "$flow")" "$file")"
 new_id="$(echo "$resp" | jq -r '.id // empty')"; [[ -n "$new_id" ]] || die "push returned no id"
 
-# Read back and compare the content fields we sent.
+# Read back and compare only what we sent. Flow adds audit fields (dates, who*), fills nulls,
+# and assigns its own ids to nested parts (containers, components, outcomes): ignore those.
 back="$(flow_api GET "$(element_path "$kind" "$flow" "$new_id")")"
-if diff -q <(jq -S 'del(.id, .dateCreated, .dateModified, .whoCreated, .whoModified, .whoOwner)' "$file") \
-           <(echo "$back" | jq -S 'del(.id, .dateCreated, .dateModified, .whoCreated, .whoModified, .whoOwner)') >/dev/null; then
-  echo "OK: $kind $new_id pushed and read back identical."
+NORM='def strip: walk(if type == "object" then
+          with_entries(select(.key | test("^(id|pageContainerId|dateCreated|dateModified|whoCreated|whoModified|whoOwner|elementType|updateByName)$") | not))
+          | with_entries(select(.value != null and .value != [] and .value != ""))
+        else . end);'
+sent="$(jq -S "$NORM strip" "$file")"
+got="$(echo "$back" | jq -S --argjson keys "$(jq 'keys' "$file")" "$NORM with_entries(select(.key as \$k | \$keys | index(\$k))) | strip")"
+if [[ "$sent" == "$got" ]]; then
+  echo "OK: $kind $new_id pushed and read back matches what was sent."
 else
-  echo "WARNING: $kind $new_id pushed, but the read-back differs from what was sent."
-  echo "Flow may have normalised some fields. Review:"
-  diff -u <(jq -S '.' "$file") <(echo "$back" | jq -S '.') | sed -n '3,80p' || true
+  echo "WARNING: $kind $new_id pushed, but Flow stored something different from what was sent:"
+  diff -u <(echo "$sent") <(echo "$got") | sed -n '3,60p' || true
+  echo "Check those fields: Flow may have dropped a field it doesn't accept."
 fi
 if [[ -z "$id" ]]; then
   # Created: write the server id back into the local file so later links can reference it.

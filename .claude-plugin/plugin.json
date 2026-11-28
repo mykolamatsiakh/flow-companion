@@ -1,7 +1,7 @@
 {
   "name": "flow-companion",
   "description": "Community Agent Skill for Boomi Flow: read, explain, edit and snapshot flows through the Flow Draw API",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "Mykola Matsyakh",
     "url": "https://github.com/mykolamatsiakh"

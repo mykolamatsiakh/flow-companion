@@ -48,6 +48,23 @@ Dependencies flow one way, so build bottom-up:
 - Selects and tables also need a data source (a list value or service). Set that in the Flow UI
   or by editing the pulled page JSON; the builder does not guess it.
 
+## Connectors, tables and details
+
+1. Install the connector: `flow-service-install.sh "Salesforce Accounts" https://<host>/fs/<basePath>`.
+   Note the type id it prints.
+2. A list value of that type (`value --type list --type-element-id <type>`) and an object value for
+   the picked row (`value --type object --type-element-id <type>`).
+3. A message step with the action that fills the list (output → list value).
+4. A table: `{"type":"table","data_value_id":"<list>","value_id":"<row>","columns":[{"property_id":"<prop>","label":"Name"}]}`.
+   Property ids: GET the type (`flow-element-get.sh type <id>`).
+5. Detail fields: `{"type":"input","value_id":"<row>","property_id":"<prop>","editable":false}`.
+
+## Decisions and clearing
+
+- Guard a step: decision with `outcome --if-empty <row value>:<id property> --true-id <$True id>`
+  back to the list, and a plain outcome (the default) forward. Rule outcomes are sorted first.
+- After a save, an operator built with `clear --value-id <row> --value-id <note>` resets the form.
+
 ## Linking recipes
 
 | Goal | Command |
