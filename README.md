@@ -1,6 +1,14 @@
 # Flow Companion
 
+[![Version](https://img.shields.io/badge/version-0.3.0-blue)](CHANGELOG.md)
+[![License: BSD-2-Clause](https://img.shields.io/badge/license-BSD--2--Clause-green)](LICENSE)
+[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-Boomi%20Flow-6f42c1)](skills/flow-companion/SKILL.md)
+[![Tests](https://img.shields.io/badge/offline%20tests-84%20passing-brightgreen)](tests/run.sh)
+
 **An open-source Agent Skill that teaches AI agents to work with Boomi Flow.**
+
+Ask your agent to explain a flow, add a step, connect Salesforce through Boomi, or test a snapshot.
+It works through the Flow APIs with a backup, a diff and your confirmation before every change.
 
 [Boomi Companion](https://github.com/OfficialBoomi/boomi-companion) gives agents deep knowledge of
 Boomi Integration, EDI, Event Streams and Data Hub, but it doesn't cover Flow yet. Flow Companion
@@ -28,6 +36,13 @@ fills that gap in the same format, so it installs and behaves the same way.
   semantics, page rules, macros.
 
 Activation, release and deletes are deliberately **not** automated. Those stay with a human.
+
+## Proven on a real tenant
+
+v0.3 was built and tested end to end on a live Flow tenant with a **Migration Review** app:
+the agent installed a Boomi Flow Service, built the pages, table, decisions and save steps,
+and the app lists Salesforce Accounts and writes "Verified" / "Needs fix" reviews back through
+Boomi. Every problem it hit is now in [lessons learned](skills/flow-companion/references/guides/lessons_learned.md).
 
 ## Example
 
@@ -100,6 +115,11 @@ fixture: no tenant needed.
 
 See [docs/ROADMAP.md](docs/ROADMAP.md). Contributions and real-world lessons are welcome: open
 an issue or PR.
+
+## Feedback
+
+Using Boomi Flow? Open an issue with what you'd like an agent to do in your flows, or what broke.
+A ⭐ helps other Flow developers find it.
 
 ## License
 
