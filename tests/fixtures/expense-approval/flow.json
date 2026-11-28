@@ -1,0 +1,9 @@
+{
+  "id": {
+    "id": "f0000000-0000-0000-0000-000000000001",
+    "versionId": "v1"
+  },
+  "developerName": "Expense Approval",
+  "developerSummary": "Sample flow used by the test suite.",
+  "startMapElementId": "m-start"
+}

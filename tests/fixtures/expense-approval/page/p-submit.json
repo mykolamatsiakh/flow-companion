@@ -1,0 +1,25 @@
+{
+  "id": "p-submit",
+  "developerName": "Submit Expense Page",
+  "pageComponents": [
+    {
+      "developerName": "Amount",
+      "componentType": "INPUT_NUMBER",
+      "isRequired": true,
+      "order": 0,
+      "valueElementValueBindingReferenceId": {
+        "id": "v1",
+        "developerName": "Expense Amount"
+      }
+    },
+    {
+      "developerName": "Description",
+      "componentType": "TEXTAREA",
+      "order": 1,
+      "valueElementValueBindingReferenceId": {
+        "id": "v2",
+        "developerName": "Expense Description"
+      }
+    }
+  ]
+}

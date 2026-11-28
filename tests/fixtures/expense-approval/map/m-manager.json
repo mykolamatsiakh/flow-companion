@@ -1,0 +1,18 @@
+{
+  "id": "m-manager",
+  "elementType": "INPUT",
+  "developerName": "Manager approval",
+  "pageElementId": "p-approve",
+  "outcomes": [
+    {
+      "id": "o5",
+      "label": "Approve",
+      "nextMapElementId": "m-save"
+    },
+    {
+      "id": "o6",
+      "label": "Reject",
+      "nextMapElementId": "m-missing"
+    }
+  ]
+}

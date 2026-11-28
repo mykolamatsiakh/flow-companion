@@ -1,0 +1,17 @@
+{
+  "id": "m-decide",
+  "elementType": "DECISION",
+  "developerName": "Amount over 1000?",
+  "outcomes": [
+    {
+      "id": "o3",
+      "developerName": "Yes",
+      "nextMapElementId": "m-manager"
+    },
+    {
+      "id": "o4",
+      "developerName": "No",
+      "nextMapElementId": "m-auto"
+    }
+  ]
+}

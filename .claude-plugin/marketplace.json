@@ -1,0 +1,14 @@
+{
+  "name": "flow-companion",
+  "owner": {
+    "name": "Mykola Matsyakh",
+    "url": "https://github.com/mykolamatsiakh"
+  },
+  "plugins": [
+    {
+      "name": "flow-companion",
+      "source": "./",
+      "description": "Community Agent Skill for Boomi Flow: read, explain, edit and snapshot flows"
+    }
+  ]
+}

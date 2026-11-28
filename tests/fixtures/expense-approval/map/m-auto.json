@@ -1,0 +1,12 @@
+{
+  "id": "m-auto",
+  "elementType": "OPERATOR",
+  "developerName": "Auto approve",
+  "outcomes": [
+    {
+      "id": "o7",
+      "developerName": "next",
+      "nextMapElementId": "m-save"
+    }
+  ]
+}

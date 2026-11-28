@@ -1,0 +1,11 @@
+{
+  "id": "p-approve",
+  "developerName": "Approval Page",
+  "pageComponents": [
+    {
+      "developerName": "Summary",
+      "componentType": "PRESENTATION",
+      "order": 0
+    }
+  ]
+}

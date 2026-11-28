@@ -1,0 +1,12 @@
+{
+  "id": "m-start",
+  "elementType": "START",
+  "developerName": "Start",
+  "outcomes": [
+    {
+      "id": "o1",
+      "developerName": "go",
+      "nextMapElementId": "m-submit"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Fake curl for offline tests: a tiny in-memory Flow API backed by fixture files.
+# Supports the flags flow-common.sh uses: -sS -X M -H @hdrfile -H "Content-Type: x" -o out -w fmt [--data-binary @f] URL
+set -euo pipefail
+method=GET out=/dev/stdout data="" url="" hdr=""
+while [[ $# -gt 0 ]]; do case "$1" in
+  -X) method="$2"; shift 2;; -o) out="$2"; shift 2;; -w) shift 2;;
+  -H) [[ "$2" == @* ]] && hdr="${2#@}"; shift 2;;
+  --data-binary) data="${2#@}"; shift 2;; -sS) shift;; *) url="$1"; shift;; esac; done
+FX="${MOCK_FIXTURE:?}"; LOG="${MOCK_LOG:?}"; ST="$FX/state"; mkdir -p "$ST"
+grep -q '^x-boomi-flow-api-key: test-key$' "$hdr" || { echo '{"error":"bad key"}' > "$out"; printf 401; exit 0; }
+grep -q '^ManyWhoTenant: ' "$hdr" || { printf 400; exit 0; }
+path="/${url#*://*/}"
+echo "$method $path" >> "$LOG"
+FLOW=f0000000-0000-0000-0000-000000000001
+code=200
+newid() { python3 -c 'import uuid;print(uuid.uuid4())'; }
+store_post() { # kind: create (assign id) or update, echo stored element
+  local kind="$1" id; id="$(jq -r '.id // empty' "$data")"; [[ -n "$id" ]] || id="$(newid)"
+  jq --arg id "$id" '.id = $id' "$data" > "$ST/$kind-$id.json"; cat "$ST/$kind-$id.json" > "$out"; }
+store_get() { local kind="$1" id="$2"
+  if [[ -f "$ST/$kind-$id.json" ]]; then cat "$ST/$kind-$id.json" > "$out"
+  elif [[ -f "$FX/$kind/$id.json" ]]; then cat "$FX/$kind/$id.json" > "$out"
+  else echo '{"error":"not found"}' > "$out"; code=404; fi; }
+case "$method $path" in
+  "GET /api/draw/1/flow") echo "[{\"id\":{\"id\":\"$FLOW\"},\"developerName\":\"Expense Approval\",\"dateModified\":\"2026-11-01\"}]" > "$out";;
+  "POST /api/draw/1/flow") echo "{\"id\":{\"id\":\"$(newid)\"},\"developerName\":$(jq '.developerName' "$data")}" > "$out";;
+  "GET /api/draw/1/flow/$FLOW") jq '. + {editingToken:"tok123"}' "$FX/flow.json" > "$out";;
+  "GET /api/draw/1/flow/$FLOW/tok123/element/map") jq -s '.' "$FX"/map/*.json > "$out";;
+  "GET /api/draw/1/flow/$FLOW/tok123/element/map/"*) store_get map "${path##*/}";;
+  "POST /api/draw/1/flow/$FLOW/tok123/element/map") store_post map;;
+  "GET /api/draw/1/flow/$FLOW/tok123/element/navigation") echo '[]' > "$out";;
+  "GET /api/draw/1/element/"*/*) k="${path#/api/draw/1/element/}"; store_get "${k%%/*}" "${path##*/}";;
+  "POST /api/draw/1/element/page"|"POST /api/draw/1/element/value"|"POST /api/draw/1/element/macro") store_post "${path##*/}";;
+  "POST /api/draw/1/flow/snap/$FLOW") echo "{\"id\":{\"id\":\"$FLOW\",\"versionId\":\"v2\"}}" > "$out";;
+  "GET /api/draw/1/flow/snap/$FLOW") echo '[{"id":{"versionId":"v1"},"dateCreated":"2026-11-01","comment":"first"},{"id":{"versionId":"v2"},"dateCreated":"2026-11-20","comment":"second"}]' > "$out";;
+  "GET /api/package/1/flow/$FLOW") jq '{flowDeveloperName:.developerName, flow:.}' "$FX/flow.json" > "$out";;
+  "GET /t1/player") (echo default; ls "$ST" | sed -n 's/^player-\(.*\)\.html$/\1/p') | jq -R . | jq -s . > "$out";;
+  "GET /t1/play/"*) n="${path##*/}"; if [[ -f "$ST/player-$n.html" ]]; then jq -Rs . "$ST/player-$n.html" > "$out"
+       elif [[ "$n" == default ]]; then printf '<html><head><title>Flow</title></head><body><div id="manywho"></div></body></html>\n' | jq -Rs . > "$out"
+       else echo '{"error":"no player"}' > "$out"; code=404; fi;;
+  "POST /t1/play/"*) cp "$data" "$ST/player-${path##*/}.html"; echo '{}' > "$out";;
+  *) echo '{"error":"not mocked"}' > "$out"; code=404;;
+esac
+printf '%s' "$code"

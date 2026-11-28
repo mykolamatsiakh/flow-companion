@@ -1,0 +1,12 @@
+{
+  "id": "m-save",
+  "elementType": "MESSAGE",
+  "developerName": "Save to ERP",
+  "outcomes": [
+    {
+      "id": "o8",
+      "developerName": "done",
+      "nextMapElementId": "m-end"
+    }
+  ]
+}

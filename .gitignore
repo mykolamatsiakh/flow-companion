@@ -1,0 +1,9 @@
+# Credentials: never commit
+.env
+*.env
+
+# Working copies pulled from a tenant (may contain customer data)
+active-development/
+
+.DS_Store
+__pycache__/

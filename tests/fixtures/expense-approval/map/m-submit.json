@@ -1,0 +1,14 @@
+{
+  "id": "m-submit",
+  "elementType": "INPUT",
+  "developerName": "Submit expense",
+  "pageElementId": "p-submit",
+  "outcomes": [
+    {
+      "id": "o2",
+      "developerName": "Submit",
+      "label": "Submit",
+      "nextMapElementId": "m-decide"
+    }
+  ]
+}
